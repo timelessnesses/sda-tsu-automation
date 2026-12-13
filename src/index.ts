@@ -17,6 +17,11 @@ const MAX_ATTEMPTS = 3;
 const THAILAND_UTC_OFFSET_MS = 7 * 60 * 60 * 1000;
 const BUDDHIST_ERA_OFFSET = 543;
 
+const DEFAULT_HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+};
+
 const THAI_MONTHS: Record<string, number> = {
 	'ม.ค.': 0, มค: 0, มกราคม: 0,
 	'ก.พ.': 1, กพ: 1, กุมภาพันธ์: 1,
@@ -224,7 +229,7 @@ async function loginFetch(
 	password: string,
 	proxy: Fetcher,
 ): Promise<{ JSESSIONID: string }> {
-	const getResponse = await proxy.fetch(LOGIN_PAGE);
+	const getResponse = await proxy.fetch(LOGIN_PAGE, { headers: DEFAULT_HEADERS });
 	const initialJSESSIONID = extractJsessionid(getResponse.headers.get('set-cookie'));
 
 	if (!initialJSESSIONID) {
@@ -241,7 +246,7 @@ async function loginFetch(
 	await proxy.fetch(LOGIN_PAGE, {
 		method: 'POST',
 		body: form,
-		headers: { Cookie: `JSESSIONID=${initialJSESSIONID}` },
+		headers: { ...DEFAULT_HEADERS, Cookie: `JSESSIONID=${initialJSESSIONID}` },
 	});
 
 	return { JSESSIONID: initialJSESSIONID };
@@ -252,7 +257,7 @@ async function verifyJsession(JSESSIONID: string | null, proxy: Fetcher): Promis
 
 	const response = await proxy.fetch(ACTIVITY_LIST_PAGE, {
 		method: 'GET',
-		headers: { Cookie: `JSESSIONID=${JSESSIONID}` },
+		headers: { ...DEFAULT_HEADERS, Cookie: `JSESSIONID=${JSESSIONID}` },
 	});
 
 	return (
@@ -279,8 +284,10 @@ async function getActivityList(
 ): Promise<Activity[]> {
 	const response = await proxy.fetch(ACTIVITY_LIST_PAGE, {
 		method: 'GET',
-		headers: { Cookie: `JSESSIONID=${JSESSIONID}` },
+		headers: { ...DEFAULT_HEADERS, Cookie: `JSESSIONID=${JSESSIONID}` },
 	});
+
+
 
 	if (!response.ok) {
 		throw new Error(`SDA activity-list request failed: HTTP ${response.status}, ${await response.text()}`);
@@ -297,7 +304,7 @@ async function getActivityList(
 
 					const detailResponse = await proxy.fetch(url, {
 						method: 'GET',
-						headers: { Cookie: `JSESSIONID=${JSESSIONID}` },
+						headers: { ...DEFAULT_HEADERS, Cookie: `JSESSIONID=${JSESSIONID}` },
 					});
 
 					if (!detailResponse.ok) {
@@ -451,7 +458,7 @@ async function applyActivity(
 
 	const response = await proxy.fetch(url, {
 		method: 'GET',
-		headers: { Cookie: `JSESSIONID=${JSESSIONID}` },
+		headers: { ...DEFAULT_HEADERS, Cookie: `JSESSIONID=${JSESSIONID}` },
 	});
 
 	if (!response.ok) {
@@ -769,7 +776,8 @@ export default {
 		}
 		if (!sessionId) throw new Error('Unable to establish an SDA session.');
 
-			await scan(sessionId, env.Proxying, env.FUCK_YOU_SDA_KV, env.DISCORD_WEBHOOK);
+		await scan(sessionId, env.Proxying, env.FUCK_YOU_SDA_KV, env.DISCORD_WEBHOOK);
+
 		const pending = await readJson<Record<string, ActivityRecord>>(env.FUCK_YOU_SDA_KV, 'unappliedActivities');
 		const applied = await readJson<Record<string, ActivityRecord>>(env.FUCK_YOU_SDA_KV, 'appliedActivities');
 		const announced = await readJson<Record<string, boolean>>(env.FUCK_YOU_SDA_KV, 'announcedIds');
