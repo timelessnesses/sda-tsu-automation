@@ -447,7 +447,7 @@ async function applyActivity(
 ): Promise<ApplyResponse> {
 	const url = new URL(APPLY_ACTIVITY_PAGE);
 	url.searchParams.set('actesID', activityId);
-	url.searchParams.set('publishyear', publishYear);
+	// url.searchParams.set('publishyear', publishYear);
 
 	const response = await proxy.fetch(url, {
 		method: 'GET',
