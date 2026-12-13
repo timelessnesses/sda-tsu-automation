@@ -7,9 +7,6 @@
 	"name": "fuck-you-sda",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-07-09",
-	"observability": {
-		"enabled": true,
-	},
 	"upload_source_maps": true,
 	"compatibility_flags": ["nodejs_compat"],
 	/**
@@ -43,24 +40,21 @@
 	"triggers": {
 		"crons": [
 			// Every 5 minutes; the run at the top of the hour also performs the hourly activity scan.
-			"*/5 * * * *",
-		],
-	},
-	"browser": {
-		"binding": "FUCK",
+			"*/5 * * * *"
+		]
 	},
 	"vpc_services": [
 		{
 			"binding": "Proxying",
 			"service_id": "019f461a-24b3-7ac0-a92a-079956140ee7",
-			"remote": true,
-		},
+			"remote": true
+		}
 	],
 	"kv_namespaces": [
 		{
 			"binding": "FUCK_YOU_SDA_KV",
-			"id": "6a1f1b3b02974b75962c2a7d072f4bf8",
-		},
+			"id": "6a1f1b3b02974b75962c2a7d072f4bf8"
+		}
 	],
 	"observability": {
 		"enabled": false,
@@ -69,12 +63,12 @@
 			"enabled": true,
 			"head_sampling_rate": 1,
 			"persist": true,
-			"invocation_logs": true,
+			"invocation_logs": true
 		},
 		"traces": {
-			"enabled": false,
+			"enabled": true,
 			"persist": true,
-			"head_sampling_rate": 1,
-		},
-	},
+			"head_sampling_rate": 1
+		}
+	}
 }
