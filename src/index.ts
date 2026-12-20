@@ -287,7 +287,7 @@ async function loginFetch(
 	});
 
 	if (oauthResponse.status !== 200) {
-		throw new Error(`SDA OAuth authentication failed: HTTP ${oauthResponse.status}`);
+		throw new Error(`SDA OAuth authentication failed: HTTP ${oauthResponse.status}, ${await oauthResponse.text()}`);
 	}
 
 	const responseJson = await oauthResponse.json();
