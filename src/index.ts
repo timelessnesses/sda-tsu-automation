@@ -8,8 +8,11 @@ const ACTIVITY_LIST_PAGE = 'https://sda.tsu.ac.th/student/apply.jsp';
 const APPLY_ACTIVITY_PAGE = 'https://sda.tsu.ac.th/student/services/applyActivity.jsp';
 const ACTIVITY_DETAIL = 'https://sda.tsu.ac.th/student/services/activity.jsp';
 const MAIN_HOST = 'https://sda.tsu.ac.th';
-const REDIRECTED_TO_HOME_PAGE = `${MAIN_HOST}/student/index.jsp`;
+const REDIRECTED_TO_LOGIN_PAGE = `/public/login.jsp`;
 const FORM_ACTION = 'เข้าสู่ระบบ';
+const OAUTH_REDIRECT_LOGIN_URL = 'https://sda.tsu.ac.th/public/oauthLogin.jsp';
+const OAUTH_CALLBACK_URL = 'https://sda.tsu.ac.th/public/oauthCallback.jsp';
+const OAUTH_AUTHENTICATE_URL = 'https://oauth.tsu.ac.th/login/authenticate';
 
 const REGISTRATION_SPIN_THRESHOLD_MS = 5 * 60 * 1000;
 const REGISTRATION_OPEN_BUFFER_MS = 1000;
@@ -229,27 +232,84 @@ async function loginFetch(
 	password: string,
 	proxy: Fetcher,
 ): Promise<{ JSESSIONID: string }> {
-	const getResponse = await proxy.fetch(LOGIN_PAGE, { headers: DEFAULT_HEADERS });
+	const getResponse = await proxy.fetch(MAIN_HOST, { headers: DEFAULT_HEADERS });
 	const initialJSESSIONID = extractJsessionid(getResponse.headers.get('set-cookie'));
-
+	console.log("headers:", getResponse.headers, "initialJSESSIONID:", initialJSESSIONID);
+	console.log("response status:", getResponse.status, "response text:", await getResponse.text());
 	if (!initialJSESSIONID) {
 		throw new Error('SDA login page did not provide a JSESSIONID cookie.');
 	}
 
 	console.log('Logging in with studentId:', studentId);
 
-	const form = new URLSearchParams();
-	form.append('action', FORM_ACTION);
-	form.append('username', studentId);
-	form.append('password', password);
-
+	// simulating going to login
 	await proxy.fetch(LOGIN_PAGE, {
-		method: 'POST',
-		body: form,
-		headers: { ...DEFAULT_HEADERS, Cookie: `JSESSIONID=${initialJSESSIONID}` },
+		headers: {
+			"Cookie": `JSESSIONID=${initialJSESSIONID}`,
+			...DEFAULT_HEADERS,
+		}
 	});
 
-	return { JSESSIONID: initialJSESSIONID };
+	const oauthRedirectResponse = await proxy.fetch(OAUTH_REDIRECT_LOGIN_URL, {
+		headers: {
+			"Cookie": `JSESSIONID=${initialJSESSIONID}`,
+			...DEFAULT_HEADERS,
+		},
+		redirect: "manual"
+	});
+
+	if (!oauthRedirectResponse.headers.has('location')) {
+		throw new Error('SDA OAuth redirect did not provide a Location header.');
+	}
+
+	const oauthRedirectLocation = new URL(oauthRedirectResponse.headers.get('location') as string);
+	const state = oauthRedirectLocation.searchParams.get('state');
+	if (!state) {
+		throw new Error('SDA OAuth redirect did not provide a state parameter.');
+	}
+
+	const formData = new FormData();
+	formData.append('username', studentId);
+	formData.append('password', password);
+	formData.append('client_id', "d73f8a07127a5588c144");
+	formData.append('scope', "studentcode");
+	formData.append('response_type', "code");
+	formData.append('redirect_uri', "https://sda.tsu.ac.th/public/oauthCallback.jsp");
+
+	const oauthResponse = await proxy.fetch(OAUTH_AUTHENTICATE_URL, {
+		method: 'POST',
+		headers: {
+			...DEFAULT_HEADERS,
+			'Content-Type': 'application/x-www-form-urlencoded',
+		},
+		body: formData,
+		redirect: "manual"
+	});
+
+	if (oauthResponse.status !== 200) {
+		throw new Error(`SDA OAuth authentication failed: HTTP ${oauthResponse.status}`);
+	}
+
+	const responseJson = await oauthResponse.json();
+	const code = responseJson["code"];
+	const oauthCallbackUrl = new URL(OAUTH_CALLBACK_URL);
+	oauthCallbackUrl.searchParams.set('scope', 'studentcode');
+	oauthCallbackUrl.searchParams.set('state', state);
+	oauthCallbackUrl.searchParams.set('code', code);
+	const callbackResponse = await proxy.fetch(oauthCallbackUrl, {
+		method: 'GET',
+		headers: {
+			...DEFAULT_HEADERS,
+			'Cookie': `JSESSIONID=${initialJSESSIONID}`,
+		},
+		redirect: "manual"
+	});
+	const finalJSESSIONID = extractJsessionid(callbackResponse.headers.get('set-cookie'));
+	if (!finalJSESSIONID) {
+		throw new Error('SDA OAuth callback did not provide a JSESSIONID cookie.');
+	}
+
+	return { JSESSIONID: finalJSESSIONID };
 }
 
 async function verifyJsession(JSESSIONID: string | null, proxy: Fetcher): Promise<boolean> {
@@ -262,7 +322,7 @@ async function verifyJsession(JSESSIONID: string | null, proxy: Fetcher): Promis
 
 	return (
 		response.status === 302 &&
-		response.headers.get('location') === REDIRECTED_TO_HOME_PAGE
+		response.headers.get('location') === REDIRECTED_TO_LOGIN_PAGE
 	);
 }
 
