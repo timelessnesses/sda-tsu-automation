@@ -234,7 +234,7 @@ async function loginFetch(
 ): Promise<{ JSESSIONID: string }> {
 	const getResponse = await proxy.fetch(MAIN_HOST, { headers: DEFAULT_HEADERS });
 	const initialJSESSIONID = extractJsessionid(getResponse.headers.get('set-cookie'));
-	console.log("headers:", getResponse.headers, "initialJSESSIONID:", initialJSESSIONID);
+	console.log("headers:", Object.fromEntries(getResponse.headers), "initialJSESSIONID:", initialJSESSIONID);
 	console.log("response status:", getResponse.status, "response text:", await getResponse.text());
 	if (!initialJSESSIONID) {
 		throw new Error('SDA login page did not provide a JSESSIONID cookie.');
