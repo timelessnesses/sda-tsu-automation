@@ -268,7 +268,7 @@ async function loginFetch(
 		throw new Error('SDA OAuth redirect did not provide a state parameter.');
 	}
 
-	const formData = new FormData();
+	const formData = new URLSearchParams();
 	formData.append('username', studentId);
 	formData.append('password', password);
 	formData.append('client_id', "d73f8a07127a5588c144");
