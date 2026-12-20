@@ -232,7 +232,7 @@ async function loginFetch(
 	password: string,
 	proxy: Fetcher,
 ): Promise<{ JSESSIONID: string }> {
-	const getResponse = await proxy.fetch(MAIN_HOST, { headers: DEFAULT_HEADERS });
+	const getResponse = await proxy.fetch(MAIN_HOST, { headers: DEFAULT_HEADERS, redirect: 'manual' });
 	const initialJSESSIONID = extractJsessionid(getResponse.headers.get('set-cookie'));
 	console.log("headers:", Object.fromEntries(getResponse.headers), "initialJSESSIONID:", initialJSESSIONID);
 	console.log("response status:", getResponse.status, "response text:", await getResponse.text());
